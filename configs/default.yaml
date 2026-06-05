@@ -1,0 +1,63 @@
+# XAI-IDS configuration. Single source of truth for all shared settings.
+
+project:
+  name: "xai-ids"
+  seed: 42
+
+paths:
+  raw_csv: "data/raw/NF-CICIDS2018-v3.csv"
+  processed_dir: "data/processed"
+  artifacts_dir: "artifacts"
+  models_dir: "artifacts/models"
+  predictions_dir: "artifacts/predictions"
+  xai_dir: "artifacts/xai"
+  metrics_dir: "artifacts/metrics"
+
+dataset:
+  name: "NF-CSE-CIC-IDS2018-v3"
+
+  # Identifier and timestamp columns dropped to prevent leakage.
+  # FTP_COMMAND_RET_CODE is dropped because it is zero-variance (all zeros).
+  drop_columns:
+    - "FLOW_START_MILLISECONDS"
+    - "FLOW_END_MILLISECONDS"
+    - "IPV4_SRC_ADDR"
+    - "L4_SRC_PORT"
+    - "IPV4_DST_ADDR"
+    - "L4_DST_PORT"
+    - "FTP_COMMAND_RET_CODE"
+
+  label_binary: "Label"        # 0 = benign, 1 = attack
+  label_multiclass: "Attack"   # attack type string
+
+  split_ratios:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+
+  scaler: "standard"  # "standard" or "minmax"
+
+xai:
+  shap_sample_size: 1000     # test samples for TreeSHAP
+  lime_sample_size: 500      # test samples for LIME (slower, perturbation-based)
+  lime_num_features: 10      # top features kept per LIME explanation
+  lime_train_bg_size: 10000  # train subsample for LIME background statistics
+
+# Maps the 14 raw attack sub-types to 7 consolidated categories.
+# Set to null to keep the raw sub-types.
+attack_grouping:
+  Benign: "Benign"
+  "DDOS_attack-HOIC": "DDoS"
+  "DDOS_attack-LOIC-UDP": "DDoS"
+  "DDoS_attacks-LOIC-HTTP": "DDoS"
+  "DoS_attacks-Hulk": "DoS"
+  "DoS_attacks-SlowHTTPTest": "DoS"
+  "DoS_attacks-Slowloris": "DoS"
+  "DoS_attacks-GoldenEye": "DoS"
+  "FTP-BruteForce": "Brute Force"
+  "SSH-Bruteforce": "Brute Force"
+  "Brute_Force_-Web": "Brute Force"
+  "Brute_Force_-XSS": "Brute Force"
+  "SQL_Injection": "Web Attack"
+  "Bot": "Botnet"
+  "Infilteration": "Infiltration"
