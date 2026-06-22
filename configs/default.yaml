@@ -42,6 +42,7 @@ xai:
   lime_sample_size: 500      # test samples for LIME (slower, perturbation-based)
   lime_num_features: 10      # top features kept per LIME explanation
   lime_train_bg_size: 10000  # train subsample for LIME background statistics
+  ig_n_steps: 50             # Integrated Gradients interpolation steps (neural models)
 
 # Maps the 14 raw attack sub-types to 7 consolidated categories.
 # Set to null to keep the raw sub-types.

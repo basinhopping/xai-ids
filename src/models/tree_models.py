@@ -5,18 +5,27 @@ import joblib
 import numpy as np
 from pathlib import Path
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.utils.class_weight import compute_sample_weight
+from sklearn.utils.class_weight import compute_sample_weight, compute_class_weight
 import xgboost as xgb
 
 
 # Random Forest with balanced class weights. Returns (model, train_seconds).
 # max_depth is capped because unbounded trees on 14M rows make TreeSHAP
 # intractable (its cost scales with the square of tree depth).
-def train_random_forest(X_train, y_train, seed=42, n_estimators=100, **kwargs):
+def train_random_forest(X_train, y_train, seed=42, n_estimators=100, max_weight=None, **kwargs):
+    # Default is balanced weighting. When max_weight is set, the per-class balanced
+    # weights are capped at that value, so the rarest classes do not dominate the
+    # loss and push the model to flood the majority class with their label.
+    class_weight = "balanced_subsample"
+    if max_weight is not None:
+        present = np.unique(y_train)
+        balanced = compute_class_weight("balanced", classes=present, y=y_train)
+        class_weight = {int(c): float(min(w, max_weight)) for c, w in zip(present, balanced)}
+
     defaults = {
         "n_estimators": n_estimators,
         "max_depth": 20,
-        "class_weight": "balanced_subsample",
+        "class_weight": class_weight,
         "random_state": seed,
         "n_jobs": -1,
         "verbose": 1,
@@ -37,7 +46,7 @@ def train_random_forest(X_train, y_train, seed=42, n_estimators=100, **kwargs):
 # Binary uses scale_pos_weight; multi-class uses per-sample balanced weights.
 # A validation set, if given, is used for eval monitoring during training.
 def train_xgboost(X_train, y_train, X_val=None, y_val=None,
-                  task="binary", seed=42, n_estimators=200, **kwargs):
+                  task="binary", seed=42, n_estimators=200, max_weight=None, **kwargs):
     if task == "binary":
         n_neg = int((y_train == 0).sum())
         n_pos = int((y_train == 1).sum())
@@ -67,7 +76,12 @@ def train_xgboost(X_train, y_train, X_val=None, y_val=None,
 
     fit_kwargs = {}
     if task == "multiclass":
-        fit_kwargs["sample_weight"] = compute_sample_weight("balanced", y_train)
+        # Per-sample balanced weights, capped at max_weight when set so the rarest
+        # classes do not flood the majority class.
+        sample_weight = compute_sample_weight("balanced", y_train)
+        if max_weight is not None:
+            sample_weight = np.minimum(sample_weight, max_weight)
+        fit_kwargs["sample_weight"] = sample_weight
     if X_val is not None and y_val is not None:
         fit_kwargs["eval_set"] = [(X_val, y_val)]
         fit_kwargs["verbose"] = 50

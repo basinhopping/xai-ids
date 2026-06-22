@@ -83,25 +83,30 @@ def plot_timing_comparison(timing_dict, title="XAI Computational Cost"):
     return fig
 
 
-# Side-by-side ranking of the top features from SHAP and LIME. Inputs are
-# the mean absolute SHAP value and mean absolute LIME weight per feature.
-def plot_feature_importance_comparison(shap_importance, lime_importance, feature_names, top_n=15):
-    shap_top_idx = np.argsort(shap_importance)[-top_n:][::-1]
-    lime_top_idx = np.argsort(lime_importance)[-top_n:][::-1]
+# Side-by-side ranking of the top features from two attribution methods. Inputs
+# are the mean absolute attribution per feature for each method. Labels default
+# to the tree-phase methods but can be set for other method pairs (e.g. IG).
+def plot_feature_importance_comparison(left_importance, right_importance, feature_names, top_n=15,
+                                       left_label="TreeSHAP Feature Importance",
+                                       right_label="LIME Feature Importance",
+                                       left_xlabel="Mean |SHAP value|",
+                                       right_xlabel="Mean |LIME weight|"):
+    left_top_idx = np.argsort(left_importance)[-top_n:][::-1]
+    right_top_idx = np.argsort(right_importance)[-top_n:][::-1]
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
-    axes[0].barh(range(top_n), shap_importance[shap_top_idx][::-1], color="#1f77b4")
+    axes[0].barh(range(top_n), left_importance[left_top_idx][::-1], color="#1f77b4")
     axes[0].set_yticks(range(top_n))
-    axes[0].set_yticklabels([feature_names[i] for i in shap_top_idx][::-1], fontsize=9)
-    axes[0].set_xlabel("Mean |SHAP value|")
-    axes[0].set_title("TreeSHAP Feature Importance")
+    axes[0].set_yticklabels([feature_names[i] for i in left_top_idx][::-1], fontsize=9)
+    axes[0].set_xlabel(left_xlabel)
+    axes[0].set_title(left_label)
 
-    axes[1].barh(range(top_n), lime_importance[lime_top_idx][::-1], color="#ff7f0e")
+    axes[1].barh(range(top_n), right_importance[right_top_idx][::-1], color="#ff7f0e")
     axes[1].set_yticks(range(top_n))
-    axes[1].set_yticklabels([feature_names[i] for i in lime_top_idx][::-1], fontsize=9)
-    axes[1].set_xlabel("Mean |LIME weight|")
-    axes[1].set_title("LIME Feature Importance")
+    axes[1].set_yticklabels([feature_names[i] for i in right_top_idx][::-1], fontsize=9)
+    axes[1].set_xlabel(right_xlabel)
+    axes[1].set_title(right_label)
 
-    plt.tight_layout()
+    plt.tight_layout(rect=[0, 0, 1, 0.93])  # leave room for a suptitle
     return fig

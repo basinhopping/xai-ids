@@ -1,4 +1,4 @@
-# Phase 1: preprocessing and tree-model baselines
+# Preprocessing and tree-model baselines
 pandas>=2.0
 numpy>=1.24
 pyarrow
@@ -12,3 +12,7 @@ joblib
 matplotlib
 seaborn
 tqdm
+
+# Neural model (CNN-BiLSTM) and gradient-based XAI
+torch>=2.0
+captum>=0.7
